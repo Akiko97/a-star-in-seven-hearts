@@ -32,6 +32,10 @@ To preview the site locally, run this command from the repository root and open 
 python3 -m http.server 8000 --bind 127.0.0.1 --directory docs
 ```
 
-GitHub Pages automatically publishes changes to `docs/` on the `main` branch. Keep the JavaScript bindings and WebAssembly binary from the same build together when updating the site.
+## Publishing
+
+Every push to `main` runs the [GitHub Pages workflow](.github/workflows/pages.yml). It checks the JavaScript and WebAssembly, packages only `docs/`, and deploys that directory to GitHub Pages. To publish the same build again, select **Run workflow** on the [Actions page](https://github.com/Akiko97/a-star-in-seven-hearts/actions/workflows/pages.yml) and choose `main`.
+
+When updating the artwork, commit the JavaScript bindings and WebAssembly binary from the same build together.
 
 [Third-party software notices](docs/THIRD_PARTY_NOTICES.txt)
