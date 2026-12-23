@@ -46,6 +46,8 @@ Open [localhost](http://127.0.0.1:8000/) in a browser. The geometry and animatio
 
 Push source changes to `main`. The [workflow](.github/workflows/pages.yml) runs the tests, compiles the WebAssembly module, generates its JavaScript bindings, and checks that they load together. It deploys only the assembled `dist/` directory. Both `dist/` and Cargo's `target/` directory stay out of Git.
 
+The build puts `sky.js`, `starlight.js`, and `starlight_bg.wasm` in a single directory named after a hash of their contents. Changing any one of them gives all three a new URL, so browsers cannot combine cached bindings with a different WebAssembly build.
+
 To redeploy, choose **Run workflow** on the [Actions page](https://github.com/Akiko97/a-star-in-seven-hearts/actions/workflows/pages.yml) and select `main`.
 
 [Third-party software notices](web/THIRD_PARTY_NOTICES.txt)

@@ -53,11 +53,22 @@ jobs:
           test -s index.html
           test -s favicon.png
           test -s THIRD_PARTY_NOTICES.txt
+          cd assets/*
+          bundle=$(shasum -a 256 sky.js starlight.js starlight_bg.wasm | shasum -a 256 | cut -c1-20)
+          test "$(basename "$PWD")" = "$bundle"
+          grep -Fq "src=\"./assets/$bundle/sky.js\"" ../../index.html
           node --input-type=module --check < sky.js
           node --input-type=module <<'JS'
           import { readFileSync } from 'node:fs'
           import { initSync, start, Sky } from './starlight.js'
-          initSync({ module: readFileSync('starlight_bg.wasm') })
+          const wasm = initSync({ module: readFileSync('starlight_bg.wasm') })
+          // Some callbacks only run after startup. Instantiation alone misses mismatched exports.
+          const bindings = readFileSync('starlight.js', 'utf8')
+          const calls = new Set(Array.from(bindings.matchAll(/\bwasm\.(\w+)\(/g), match => match[1]))
+          if (!calls.size) throw new Error('No WebAssembly calls found in the bindings')
+          for (const name of calls) {
+            if (typeof wasm[name] !== 'function') throw new Error(`Missing WebAssembly export: ${name}`)
+          }
           for (const fn of [start, Sky.prototype.frame, Sky.prototype.trigger]) {
             if (typeof fn !== 'function') throw new Error('Missing animation binding')
           }
