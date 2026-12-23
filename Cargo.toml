@@ -1,0 +1,23 @@
+[package]
+name = "a-star-in-seven-hearts"
+version = "0.1.0"
+edition = "2024"
+description = "An interactive WebAssembly artwork inspired by the Third Descender in Genshin Impact"
+publish = false
+
+[lib]
+name = "starlight"
+crate-type = ["cdylib"]
+
+[dependencies]
+glam = "0.30.10"
+bytemuck = { version = "1.25", features = ["derive"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wgpu = { version = "30.0.2", default-features = false, features = ["std", "wgsl", "webgpu", "webgl"] }
+wasm-bindgen = "=0.2.130"
+wasm-bindgen-futures = "0.4.80"
+web-sys = { version = "0.3.107", features = ["HtmlCanvasElement", "console"] }
+
+[profile.release]
+strip = "debuginfo"

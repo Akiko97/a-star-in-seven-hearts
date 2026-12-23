@@ -1,4 +1,4 @@
-name: Publish to GitHub Pages
+name: Build and publish to GitHub Pages
 
 on:
   push:
@@ -12,26 +12,56 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  package:
+  build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pages: read
+    env:
+      RUSTUP_TOOLCHAIN: 1.97.1
     steps:
-      - name: Check out the web build
+      - name: Check out the web source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Check the static files and WebAssembly module
-        working-directory: docs
+      - name: Install Rust with the WebAssembly target
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target wasm32-unknown-unknown --no-self-update
+
+      - name: Install the matching wasm-bindgen CLI
+        env:
+          VERSION: 0.2.130
+          SHA256: 9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f
+        working-directory: ${{ runner.temp }}
+        run: |
+          package="wasm-bindgen-$VERSION-x86_64-unknown-linux-musl"
+          curl -fsSL --retry 3 "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$VERSION/$package.tar.gz" -o bindgen.tar.gz
+          echo "$SHA256  bindgen.tar.gz" | sha256sum --check
+          tar -xzf bindgen.tar.gz "$package/wasm-bindgen"
+          echo "$PWD/$package" >> "$GITHUB_PATH"
+
+      - name: Test the geometry and animation
+        run: cargo test --locked --release --lib
+
+      - name: Compile the renderer and assemble the website
+        run: ./scripts/build-web.sh
+
+      - name: Check the page and load the generated bindings
+        working-directory: dist
         run: |
           test -s index.html
+          test -s favicon.png
           test -s THIRD_PARTY_NOTICES.txt
           node --input-type=module --check < sky.js
-          node --input-type=module --check < starlight.js
-          node -e "new WebAssembly.Module(require('node:fs').readFileSync('starlight_bg.wasm'))"
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs'
+          import { initSync, start, Sky } from './starlight.js'
+          initSync({ module: readFileSync('starlight_bg.wasm') })
+          for (const fn of [start, Sky.prototype.frame, Sky.prototype.trigger]) {
+            if (typeof fn !== 'function') throw new Error('Missing animation binding')
+          }
+          JS
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
@@ -39,10 +69,10 @@ jobs:
       - name: Upload the site
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          path: docs
+          path: dist
 
   deploy:
-    needs: package
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       pages: write

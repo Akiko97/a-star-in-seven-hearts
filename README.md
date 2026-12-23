@@ -4,8 +4,6 @@
 
 A blue star turns in a field of light. Its points fold into a gem, then open again. This is an unofficial fan artwork inspired by the Third Descender in [Genshin Impact](https://genshin.hoyoverse.com/en/).
 
-[![Three moments from the animation. A blue crystal star, a ring of silver fragments, and a red star suspended between crystal chains.](preview.jpg)](https://www.gabzhong.dev/a-star-in-seven-hearts/)
-
 ## How to watch
 
 **Click or tap anywhere** to set the fragments in motion. They form an octahedron, scatter into a ring, and gather around a red star. Left alone, the star keeps turning.
@@ -22,20 +20,32 @@ The geometry follows [Buyi Yuzhe's four-dimensional interpretation on Bilibili](
 
 Genshin Impact and its characters belong to their respective owners. This independent project has no affiliation with or endorsement from HoYoverse.
 
-## Running the web build
+## Build the website
 
-This repository contains the finished web build. The renderer uses Rust, wgpu, and WebAssembly. It tries WebGPU first and falls back to WebGL 2 on compatible devices. Use a browser with hardware acceleration enabled.
+The browser runs a Rust renderer compiled to WebAssembly. wgpu uses WebGPU when available and falls back to WebGL 2 on compatible devices. Enable hardware acceleration for smooth playback.
 
-To preview the site locally, run this command from the repository root and open [localhost](http://localhost:8000/).
+Install Rust with [rustup](https://rustup.rs/). The published build uses Rust 1.97.1. The `wasm-bindgen` CLI version must match the crate in `Cargo.lock`.
 
 ```sh
-python3 -m http.server 8000 --bind 127.0.0.1 --directory docs
+rustup target add wasm32-unknown-unknown
+cargo install --locked --version 0.2.130 wasm-bindgen-cli
+cargo test --locked --release --lib
+./scripts/build-web.sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
-## Publishing
+Open [localhost](http://127.0.0.1:8000/) in a browser. The geometry and animation tests run without a graphics device.
 
-Every push to `main` runs the [GitHub Pages workflow](.github/workflows/pages.yml). It checks the JavaScript and WebAssembly, packages only `docs/`, and deploys that directory to GitHub Pages. To publish the same build again, select **Run workflow** on the [Actions page](https://github.com/Akiko97/a-star-in-seven-hearts/actions/workflows/pages.yml) and choose `main`.
+## How it works
 
-When updating the artwork, commit the JavaScript bindings and WebAssembly binary from the same build together.
+- [The model](src/model.rs) rotates the two 24-cells in orthogonal planes and finds the visible boundary of each projected spike.
+- [Playback](src/starlight.rs) handles the random dwell times and both transitions. [The choreography](src/reunion.rs) controls the fragments, pendants, and final spin.
+- [The renderer](src/gpu.rs) draws the starfield, facets, and glints with [WGSL shaders](shaders/). [The browser entry point](web/sky.js) handles the canvas, gestures, and frame timing.
 
-[Third-party software notices](docs/THIRD_PARTY_NOTICES.txt)
+## Publish to GitHub Pages
+
+Push source changes to `main`. The [workflow](.github/workflows/pages.yml) runs the tests, compiles the WebAssembly module, generates its JavaScript bindings, and checks that they load together. It deploys only the assembled `dist/` directory. Both `dist/` and Cargo's `target/` directory stay out of Git.
+
+To redeploy, choose **Run workflow** on the [Actions page](https://github.com/Akiko97/a-star-in-seven-hearts/actions/workflows/pages.yml) and select `main`.
+
+[Third-party software notices](web/THIRD_PARTY_NOTICES.txt)

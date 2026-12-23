@@ -6,7 +6,7 @@ let pendingTap = false;
 canvas.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0) return;
     canvas.style.cursor = 'none';
-    // Only queue input while loading. Rust owns the playback state on both platforms.
+    // Only queue input while loading. Rust handles gestures once playback starts.
     if (sky) sky.trigger();
     else pendingTap = true;
 });
